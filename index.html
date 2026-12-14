@@ -51,7 +51,6 @@ button:disabled,input:disabled{opacity:.55;cursor:default}
 .soft{color:var(--soft)}.soft,strong,.made{overflow-wrap:anywhere}
 .top{display:grid;grid-template-columns:1fr auto;gap:24px;align-items:end}
 .top svg{width:120px;height:140px}
-.top circle.off{fill:light-dark(#0e3f2d,#123d2c)}
 .cols{display:grid;grid-template-columns:minmax(0,7fr) minmax(0,4fr);gap:48px;align-items:start}
 aside{margin-top:16px;background:var(--red);color:#fff;border-radius:14px;padding:22px}aside .soft{color:#fbdfe2}
 #board li{flex-wrap:nowrap;padding:12px 0;border-color:#ffffff40}#board li>div{flex:1}
@@ -291,13 +290,15 @@ function draw(){
   tree(all.length,all.filter(x=>cooks.has(x.k)).length);
   lock();
 }
-// One ornament per snack (up to 12). They light up as snacks are claimed.
-const SPOTS=[[60,36],[50,56],[70,60],[60,76],[42,82],[80,86],[54,98],[70,106],[36,110],[88,114],[52,116],[74,90]];
+// The tree is always fully decorated. Ornaments go from dim to bright as snacks are claimed.
+const SPOTS=[[60,30],[49,45],[62,47],[74,44],[55,63],[70,62],[38,76],[52,78],[67,77],[82,76],[46,94],[61,93],[76,94],[26,113],[41,111],[56,112],[71,111],[86,112],[97,115]];
 function tree(n,lit){
-  const shown=Math.min(n,12), on=n?Math.round(lit/n*shown):0;
-  $('tree').setAttribute('aria-label',`Christmas tree with ${lit} of ${n} snacks lit up`);
-  $('tree').innerHTML='<path d="M52 118h16v20H52z" fill="#8a5528"/><path d="M60 12l26 40H76l22 32H86l22 38H12l22-38H22l22-32H34z" fill="#1c7a56"/><path d="M60 2l4 9 10 1-7 7 2 10-9-5-9 5 2-10-7-7 10-1z" fill="#ffc83d"/>'
-    +SPOTS.slice(0,shown).map(([x,y],i)=>`<circle cx="${x}" cy="${y}" r="5" ${i<on?`fill="${BULBS[i%5]}"`:'class="off"'}/>`).join('');
+  const on=lit?Math.max(1,Math.floor(lit/n*SPOTS.length)):0;
+  $('tree').setAttribute('aria-label',`Christmas tree: ${lit} of ${n} snacks have a cook`);
+  $('tree').innerHTML='<path d="M52 118h16v20H52z" fill="#8a5528"/><path d="M60 12l26 40H76l22 32H86l22 38H12l22-38H22l22-32H34z" fill="#1c7a56"/>'
+    +'<path d="M46 34Q62 44 78 40M34 67Q62 78 88 69M27 96Q60 110 94 98" fill="none" stroke="#ffe9b8" stroke-width="2" stroke-linecap="round"/>'
+    +SPOTS.map(([x,y],i)=>{const lit=i*7%SPOTS.length<on, c=BULBS[i%5];return (lit?`<circle cx="${x}" cy="${y}" r="7" fill="${c}" opacity=".35"/>`:'')+`<circle cx="${x}" cy="${y}" r="4.2" fill="${c}" opacity="${lit?1:.5}"/>`}).join('')
+    +'<path d="M60 2l4 9 10 1-7 7 2 10-9-5-9 5 2-10-7-7 10-1z" fill="#ffc83d"/>';
 }
 
 // ---- Lights and snow
