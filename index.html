@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Davila Christmas Food Selection</title>
+<title>Davila Christmas Snack Selection</title>
 <meta name="description" content="Share your favorite snacks and sign up to make some for Christmas.">
 <meta name="robots" content="noindex">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Ccircle cx='16' cy='16' r='15' fill='%23c98545'/%3E%3Cg fill='%234a2412'%3E%3Crect x='7' y='8' width='5' height='5' rx='1'/%3E%3Crect x='15' y='4' width='4' height='4' rx='1'/%3E%3Crect x='21' y='9' width='5' height='5' rx='1'/%3E%3Crect x='14' y='13' width='6' height='6' rx='1'/%3E%3Crect x='5' y='17' width='4' height='4' rx='1'/%3E%3Crect x='23' y='18' width='4' height='4' rx='1'/%3E%3Crect x='10' y='22' width='5' height='5' rx='1'/%3E%3Crect x='18' y='22' width='4' height='4' rx='1'/%3E%3C/g%3E%3C/svg%3E">
@@ -76,7 +76,7 @@ li strong{font-size:19px;line-height:1.25}
   <svg class="lights" id="lights" aria-hidden="true"></svg>
   <div class="wrap">
     <div class="hi">
-      <h1>Davila Christmas Food Selection</h1>
+      <h1>Davila Christmas Snack Selection</h1>
       <p id="intro">Share your favorite snacks, then pick one or more to make for the family.</p>
       <button type="button" class="text sw" id="switch" hidden>Not you? Switch person</button>
       <form id="ask"><label for="who">What's your name?</label><input id="who" maxlength="40" autocomplete="name" required>
@@ -132,7 +132,7 @@ const key=s=>s.toLowerCase().replace(/\s+/g,' ').trim();
 const mem={get(){try{return localStorage.getItem('snackName')||''}catch{return''}},set(v){try{localStorage.setItem('snackName',v)}catch{}}};
 const el=(tag,props={},...kids)=>{const e=Object.assign(document.createElement(tag),props);e.append(...kids);return e};
 const BULBS=['#ffd35c','#5fd39b','#7cc7ff','#ff8fa0','#fff'];
-let data=null, last='', me='', view='gate', openOnly=false, busy=false;
+let data=null, last='', me='', view='gate', openOnly=false, busy=false, polling=false, changes=0, warned='';
 
 const note=t=>{$('note').hidden=!t;$('note').firstElementChild.textContent=t};
 const tell=(id,t,bad)=>{$(id).textContent=t;$(id).className='msg'+(bad?' bad':'')};
@@ -147,6 +147,7 @@ function edits(a,b){
 function alike(a,b){
   if(a===b)return true;
   const n=Math.min(a.length,b.length);
+  if(!n)return false;
   if(a.startsWith(b)||b.startsWith(a))return true;
   if(n>=3&&[...a].sort().join('')===[...b].sort().join(''))return true; // swapped letters, like Jhon
   return n>=3&&(a.slice(0,3)===b.slice(0,3)||edits(a,b)<=(n>5?2:1));
@@ -166,7 +167,7 @@ async function call(body){
     // A plain-text body avoids a CORS preflight, which Apps Script can't answer.
     const r=await fetch(API,body?{method:'POST',body:JSON.stringify(body),signal:stop.signal}:{signal:stop.signal});
     return await r.json();
-  }catch{return {ok:false,error:"Couldn't reach the list. Check your connection and try again."}}
+  }catch{return {ok:false,error:body?"Couldn't confirm that was saved. Check your connection and try again. It won't be added twice.":"Couldn't reach the list. Check your connection and try again."}}
   finally{clearTimeout(timer)}
 }
 function take(d){
@@ -176,14 +177,16 @@ function take(d){
   if(s!==last){last=s;if(view==='list')draw()}
 }
 async function refresh(){
-  if(busy||document.hidden)return;
+  if(busy||polling||document.hidden)return;
+  const at=changes;polling=true;
   const d=await call();
-  if(busy)return;
+  polling=false;
+  if(at!==changes)return; // Something was saved meanwhile, so this copy is already old.
   if(d.people)take(d);else if(data)note('This list may be out of date. Trying again shortly.');
 }
 async function act(body){
   if(busy)return null;
-  busy=true;lock();
+  busy=true;changes++;lock();
   const d=await call(body);
   busy=false;take(d);lock();
   return d;
@@ -202,10 +205,10 @@ function show(v){
   scrollTo(0,0);
   (v==='gate'?$('who'):v==='pick'?$('pick').querySelector('h2'):v==='favs'?$('favTitle'):$('listTitle')).focus({preventScroll:true});
 }
-function gate(){me='';tell('askMsg','',true);tell('listMsg','');$('who').value=mem.get();show('gate')}
+function gate(){calm();me='';tell('askMsg','',true);tell('listMsg','');$('who').value=mem.get();show('gate')}
 function enter(name){me=name;mem.set(name);tell('listMsg','');show('list')}
 function favs(name){
-  const p=me&&data.people.find(p=>p.name===me);
+  const p=me&&data.people.find(p=>p.name===me);warned='';
   $('name').value=name;[1,2,3].forEach(i=>$('s'+i).value=p?p.snacks[i-1]||'':'');
   $('favTitle').textContent=p?'Edit your favorites':'What are your favorites?';
   $('send').textContent=p?'Save changes':'Add my favorites';tell('msg','');show('favs');
@@ -237,17 +240,25 @@ $('add').onsubmit=async e=>{
   const name=$('name').value.replace(/\s+/g,' ').trim(), snacks=[1,2,3].map(i=>$('s'+i).value.trim()), was=me;
   if(!name||snacks.some(s=>!s))return tell('msg','Please fill in your name and 3 snacks.',true);
   if(new Set(snacks.map(key)).size<3)return tell('msg','Please pick 3 different snacks.',true);
+  // Changing a snack that already has a cook cancels that sign-up, so ask first.
+  const mine=was&&data.people.find(p=>p.name===was), sig=snacks.map(key).join('|');
+  const lost=mine?data.cooks.filter(c=>mine.snacks.some(s=>key(s)===key(c.snack))&&!snacks.some(s=>key(s)===key(c.snack))&&!data.people.some(p=>p!==mine&&p.snacks.some(s=>key(s)===key(c.snack)))):[];
+  if(lost.length&&warned!==sig){warned=sig;return tell('msg',lost.map(c=>`${key(c.cook)===key(was)?'You':c.cook} already signed up to make ${c.snack}.`).join(' ')+' Saving this change cancels that. Press Save changes again to go ahead.',true)}
   tell('msg','Saving…');
   const d=await act({action:'save',name,snacks,editing:was});
   if(!d)return;
-  if(!d.ok)return tell('msg',d.error,true);
+  if(!d.ok){
+    // Their entry is gone, so the next try should add it as new.
+    if(me&&d.people&&!data.people.some(p=>p.name===me)){me='';$('favTitle').textContent='What are your favorites?';$('send').textContent='Add my favorites'}
+    return tell('msg',d.error,true);
+  }
   enter(name);
   tell('listMsg',(was?'Your changes are saved.':'Your favorites are on the list. Now pick one or more to make!')+gone(d));
 };
 const gone=d=>(d.dropped||[]).map(x=>` ${x.cook} is no longer down for ${x.snack}, since nobody has it on their list.`).join('');
 let sure=0;
+function calm(){clearTimeout(sure);sure=0;$('leave').textContent='Remove me'}
 $('leave').onclick=async()=>{
-  const calm=()=>{clearTimeout(sure);sure=0;$('leave').textContent='Remove me'};
   if(!sure){$('leave').textContent='Yes, remove my favorites and sign-ups';sure=setTimeout(calm,6000);return}
   calm();
   const d=await act({action:'remove',name:me});
@@ -257,6 +268,7 @@ $('filter').onclick=()=>{openOnly=!openOnly;$('filter').setAttribute('aria-press
 
 // ---- The list
 function draw(){
+  const held=document.activeElement?.closest?.('#snacks,#own')?[document.activeElement.closest('ul').id,document.activeElement.closest('li').querySelector('strong').textContent]:null;
   if(!data.people.some(p=>p.name===me)){const n=me;gate();return tell('askMsg',`${n} is no longer on the list. Enter your name to add yourself again.`,true)}
   const map=new Map();
   for(const p of data.people)for(const s of p.snacks){const k=key(s);if(!map.has(k))map.set(k,{k,snack:s,by:[]});map.get(k).by.push(p.name)}
@@ -281,7 +293,7 @@ function draw(){
   $('snacks').replaceChildren(...others.filter(x=>!openOnly||!cooks.has(x.k)).map(row));
   $('own').replaceChildren(...own.map(row));
   // Leaderboard: people with the fewest favorites covered come first.
-  const board=data.people.map(p=>({name:p.name,of:p.snacks.length,got:p.snacks.filter(s=>cooks.has(key(s))).length}))
+  const board=data.people.map(p=>({name:p.name,of:p.snacks.length||1,got:p.snacks.filter(s=>cooks.has(key(s))).length}))
     .sort((a,b)=>a.got/a.of-b.got/b.of||a.name.localeCompare(b.name));
   $('board').replaceChildren(...board.map(p=>{
     const pips=el('span',{className:'pips',ariaHidden:'true'},...Array.from({length:p.of},(_,i)=>el('i',{className:i<p.got?'on':''})));
@@ -289,6 +301,8 @@ function draw(){
   }));
   tree(all.length,all.filter(x=>cooks.has(x.k)).length);
   lock();
+  // Keep keyboard users on the same snack after the list redraws.
+  if(held)[...$(held[0]).children].find(l=>l.querySelector('strong').textContent===held[1])?.querySelector('button')?.focus({preventScroll:true});
 }
 // The tree is always fully decorated. Ornaments go from dim to bright as snacks are claimed.
 const SPOTS=[[60,30],[49,45],[62,47],[74,44],[55,63],[70,62],[38,76],[52,78],[67,77],[82,76],[46,94],[61,93],[76,94],[26,113],[41,111],[56,112],[71,111],[86,112],[97,115]];

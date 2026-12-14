@@ -1,4 +1,4 @@
-# Davila Christmas Food Selection
+# Davila Christmas Snack Selection
 
 A family page for Christmas snacks. It opens by asking your name. New people list 3 favorite snacks; people already on the list go straight to everyone's favorites and sign up to make one. If a name is close to one already there (John and John Smith), the page offers the existing names to choose from.
 

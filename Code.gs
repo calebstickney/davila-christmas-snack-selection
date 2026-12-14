@@ -1,12 +1,17 @@
-// Davila Christmas Food Selection: the shared list, stored in the Google Sheet this script is attached to.
+// Davila Christmas Snack Selection: the shared list, stored in the Google Sheet this script is attached to.
 // Setup steps are in README.md.
 
 var PEOPLE = ['Name', 'Snack 1', 'Snack 2', 'Snack 3'];
 var COOKS = ['Snack', 'Who is making it'];
 var MAX_PEOPLE = 40;
 
+// Reading takes no lock, so people who have the page open never hold up someone who is saving.
 function doGet() {
-  return reply_(function () { return {}; });
+  try {
+    return json_(list_({ ok: true }));
+  } catch (err) {
+    return json_({ ok: false, error: 'The list could not be read. ' + err.message });
+  }
 }
 
 function doPost(e) {
@@ -20,25 +25,36 @@ function doPost(e) {
   });
 }
 
-// Runs one request at a time, so two people can't claim the same snack.
+// Runs one change at a time, so nobody's entry is overwritten and two people can't claim the same snack.
 function reply_(work) {
   var out, lock = LockService.getScriptLock();
+  if (!lock.tryLock(20000)) return json_({ ok: false, error: 'The list is busy right now. Please try again.' });
   try {
-    lock.waitLock(15000);
-    out = work();
-    out.ok = true;
+    try {
+      out = work();
+      out.ok = true;
+    } catch (err) {
+      out = { ok: false, error: err.message };
+    }
+    SpreadsheetApp.flush(); // Finish saving before the next person's change starts.
+    list_(out);
   } catch (err) {
-    out = { ok: false, error: err.message };
+    out = { ok: false, error: 'The list could not be saved. ' + err.message };
+  } finally {
+    lock.releaseLock();
   }
-  try {
-    out.people = read_('People', PEOPLE).map(function (r) {
-      return { name: r[0], snacks: r.slice(1).filter(String) };
-    });
-    out.cooks = read_('Cooks', COOKS).map(function (r) { return { snack: r[0], cook: r[1] }; });
-  } catch (err) {
-    out = { ok: false, error: 'The list could not be read. ' + err.message };
-  }
-  lock.releaseLock();
+  return json_(out);
+}
+
+function list_(out) {
+  out.people = read_('People', PEOPLE).map(function (r) {
+    return { name: r[0], snacks: r.slice(1).filter(String) };
+  });
+  out.cooks = read_('Cooks', COOKS).map(function (r) { return { snack: r[0], cook: r[1] }; });
+  return out;
+}
+
+function json_(out) {
   return ContentService.createTextOutput(JSON.stringify(out)).setMimeType(ContentService.MimeType.JSON);
 }
 
@@ -52,6 +68,8 @@ function save_(b) {
 
   var rows = read_('People', PEOPLE), was = key_(clean_(b.editing, 40));
   var at = was ? find_(rows, was) : -1, same = find_(rows, key_(name));
+  // A repeat of a save that already worked, such as after a dropped connection.
+  if (same >= 0 && at < 0 && rows[same].slice(1).map(key_).join('|') === snacks.map(key_).join('|')) return { dropped: [] };
   if (was && at < 0) throw new Error('That entry was removed by someone else. Add it again as new.');
   if (same >= 0 && same !== at)
     throw new Error(rows[same][0] + ' is already on the list. Go back and choose that name, or add a last initial.');
@@ -85,6 +103,7 @@ function claim_(b) {
   });
   if (!label) throw new Error('That snack is no longer on the list.');
   var rows = read_('Cooks', COOKS), at = find_(rows, k);
+  if (at >= 0 && key_(rows[at][1]) === key_(cook)) return {};
   if (at >= 0) throw new Error(rows[at][1] + ' already signed up to make that.');
   rows.push([label, cook]);
   write_('Cooks', COOKS, rows);
@@ -132,7 +151,7 @@ function sheet_(name, head) {
 }
 
 function read_(name, head) {
-  var sh = sheet_(name, head), n = sh.getLastRow() - 1;
+  var sh = SpreadsheetApp.getActiveSpreadsheet().getSheetByName(name), n = sh ? sh.getLastRow() - 1 : 0;
   if (n < 1) return [];
   return sh.getRange(2, 1, n, head.length).getValues()
     .map(function (r) { return r.map(function (c) { return clean_(c, 60); }); })
@@ -140,11 +159,11 @@ function read_(name, head) {
 }
 
 function write_(name, head, rows) {
-  var sh = sheet_(name, head), n = sh.getLastRow() - 1;
-  if (n > 0) sh.getRange(2, 1, n, head.length).clearContent();
-  if (!rows.length) return;
+  var sh = sheet_(name, head), n = Math.max(sh.getLastRow() - 1, rows.length);
+  if (!n) return;
+  // One write replaces old rows and blanks leftovers, so the list is never half saved.
   // The leading ' makes Sheets keep every entry as plain text, never a formula or a date.
-  sh.getRange(2, 1, rows.length, head.length).setValues(rows.map(function (r) {
-    return head.map(function (_, i) { return r[i] ? "'" + r[i] : ''; });
-  }));
+  var out = [];
+  for (var i = 0; i < n; i++) out.push(head.map(function (_, c) { return rows[i] && rows[i][c] ? "'" + rows[i][c] : ''; }));
+  sh.getRange(2, 1, n, head.length).setValues(out);
 }
