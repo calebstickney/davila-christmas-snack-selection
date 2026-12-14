@@ -79,7 +79,7 @@ li strong{font-size:19px;line-height:1.25}
   <div class="wrap">
     <div class="hi">
       <h1>Davila Christmas Snack Selection</h1>
-      <p id="intro">Share your favorite snacks, then pick one or more to buy for the family. (Snacks should be available from the grocery store)</p>
+      <p id="intro">Add your favorite grocery store snacks, then sign up to buy one or more for the family.</p>
       <button type="button" class="text sw" id="switch" hidden>Not you? Switch person</button>
       <form id="ask"><label for="who">What's your name?</label><input id="who" maxlength="40" autocomplete="name" required>
         <div class="acts"><button class="go" id="enter">Enter</button></div><p class="msg bad" id="askMsg" role="alert"></p></form>
@@ -203,7 +203,7 @@ function show(v){
   $('ask').hidden=v!=='gate';$('pick').hidden=v!=='pick';
   document.querySelector('main').hidden=v==='gate'||v==='pick';
   $('favs').hidden=v!=='favs';$('list').hidden=v!=='list';$('switch').hidden=v==='gate'||v==='pick';
-  $('intro').textContent=v==='list'?`Merry Christmas, ${me}!`:'Share your favorite snacks, then pick one or more to buy for the family. (Snacks should be available from the grocery store)';
+  $('intro').textContent=v==='list'?`Merry Christmas, ${me}!`:'Add your favorite grocery store snacks, then sign up to buy one or more for the family.';
   if(v==='list')draw();
   scrollTo(0,0);
   (v==='gate'?$('who'):v==='pick'?$('pick').querySelector('h2'):v==='favs'?$('favTitle'):$('listTitle')).focus({preventScroll:true});
