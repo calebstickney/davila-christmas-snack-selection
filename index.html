@@ -10,9 +10,10 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Berkshire+Swash&family=Nunito+Sans:wght@400;700;800&display=swap">
 <style>
-:root{color-scheme:light dark;--red:light-dark(#a8182d,#7d1022);--bg:light-dark(#fff,#1d0a0e);--ink:light-dark(#2b1014,#fbeeee);--soft:light-dark(#6d4a4f,#d3b1b5);--line:light-dark(#ead9da,#4b262c);--field:light-dark(#fff,#2b1217);--pine:light-dark(#14563d,#8fd6b3);--onpine:light-dark(#fff,#0b2b1e);--done:light-dark(#e3f1e9,#16382b);--err:light-dark(#a8182d,#ff9dab)}
+:root{color-scheme:light dark;--red:#a8182d;--bg:#fff;--ink:#2b1014;--soft:#6d4a4f;--line:#ead9da;--field:#fff;--pine:#14563d;--onpine:#fff;--done:#e3f1e9;--err:#a8182d;--note:#ffe9b8}
+@media(prefers-color-scheme:dark){:root{--red:#7d1022;--bg:#1d0a0e;--ink:#fbeeee;--soft:#d3b1b5;--line:#4b262c;--field:#2b1217;--pine:#8fd6b3;--onpine:#0b2b1e;--done:#16382b;--err:#ff9dab;--note:#4a3510}}
 *{box-sizing:border-box;min-width:0}
-body{margin:0;min-height:100vh;background:var(--bg);color:var(--ink);font:16px/1.5 "Nunito Sans",system-ui,sans-serif;overflow-x:clip}
+body{margin:0;min-height:100vh;background:var(--bg);color:var(--ink);font:16px/1.5 "Nunito Sans",system-ui,sans-serif;overflow-x:hidden;overflow-x:clip}
 h1,h2{font-family:"Berkshire Swash",Georgia,serif;font-weight:400;line-height:1.05;margin:0;text-wrap:balance}
 h1{font-size:clamp(38px,6vw,64px)}h2{font-size:32px}h2:focus{outline:none}
 p{margin:0}
@@ -49,7 +50,7 @@ select{width:100%;min-height:46px;margin-top:4px;padding:8px 40px 8px 12px;font:
 .extra{display:flex;gap:4px;align-items:end}.extra label{flex:1}#more{margin-top:14px}
 .acts{display:flex;flex-wrap:wrap;gap:8px;margin-top:20px}
 .msg{margin-top:12px;font-weight:700}.msg:empty{display:none}.msg.bad{color:var(--err)}
-#note{position:relative;z-index:3;background:light-dark(#ffe9b8,#4a3510);padding-block:12px;font-weight:700}
+#note{position:relative;z-index:3;background:var(--note);padding-block:12px;font-weight:700}
 .soft{color:var(--soft)}.soft,strong,.made{overflow-wrap:anywhere}
 .top{display:grid;grid-template-columns:1fr auto;gap:24px;align-items:end}
 .top svg{width:120px;height:140px}
@@ -108,7 +109,7 @@ li strong{font-size:19px;line-height:1.25}
 <main class="wrap" hidden>
   <section id="favs" class="narrow" hidden>
     <h2 id="favTitle" tabindex="-1"></h2>
-    <form id="add">
+    <form id="add" novalidate>
       <label for="name">Your name</label><input id="name" maxlength="40" autocomplete="name" required>
       <div id="ideas" hidden><label for="listed">Pick from snacks already on the list</label><select id="listed"></select><p class="soft" style="margin-top:6px">Or type your own below.</p></div>
       <div id="fields"></div>
@@ -137,7 +138,7 @@ const BULBS=['#ffd35c','#5fd39b','#7cc7ff','#ff8fa0','#fff'];
 let data=null, last='', me='', view='gate', openOnly=false, busy=false, polling=false, changes=0, warned='';
 
 const note=t=>{$('note').hidden=!t;$('note').firstElementChild.textContent=t};
-const tell=(id,t,bad)=>{$(id).textContent=t;$(id).className='msg'+(bad?' bad':'')};
+const tell=(id,t,bad)=>{$(id).textContent=t;$(id).className='msg'+(bad?' bad':'');if(t&&bad&&id==='listMsg')$(id).scrollIntoView({block:'center'})};
 
 // ---- Name matching: suggests people already on the list when a name is close but not the same.
 const plain=s=>key(s.normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/[^\p{L}\p{N}\s]/gu,''));
@@ -215,7 +216,7 @@ const NTH=['Favorite','Second','Third','Fourth','Fifth','Sixth','Seventh','Eight
 const inputs=()=>[...$('fields').querySelectorAll('input')], vals=()=>inputs().map(i=>i.value.replace(/\s+/g,' ').trim());
 function setVals(list){
   $('fields').replaceChildren(...Array.from({length:Math.max(3,list.length)},(_,i)=>{
-    const box=el('input',{id:'s'+(i+1),maxLength:60,autocomplete:'off',required:i<3,value:list[i]||'',oninput:ideas});
+    const box=el('input',{id:'s'+(i+1),maxLength:60,autocomplete:'off',value:list[i]||'',oninput:ideas});
     const lab=el('label',{},(NTH[i]||'Another')+' snack',box);
     return i<3?lab:el('div',{className:'extra'},lab,el('button',{type:'button',className:'text',textContent:'Remove',ariaLabel:`Remove ${NTH[i].toLowerCase()} snack`,onclick:()=>{setVals(vals().filter((_,n)=>n!==i));($('more').hidden?$('s3'):$('more')).focus()}}));
   }));
@@ -273,11 +274,12 @@ $('edit').onclick=()=>favs(me);
 $('add').onsubmit=async e=>{
   e.preventDefault();
   const name=$('name').value.replace(/\s+/g,' ').trim(), snacks=vals().filter(Boolean), was=me;
-  if(!name||snacks.length<3)return tell('msg','Please fill in your name and at least 3 snacks.',true);
+  if(!name||snacks.length<3){tell('msg','Please fill in your name and at least 3 snacks.',true);return (name?inputs().find(i=>!i.value.trim()):$('name')).focus()}
   if(new Set(snacks.map(key)).size<snacks.length)return tell('msg','You have the same snack twice. Please make each one different.',true);
   // Changing a snack that already has a buyer cancels that sign-up, so ask first.
-  const mine=was&&data.people.find(p=>p.name===was), sig=snacks.map(key).join('|');
+  const mine=was&&data.people.find(p=>p.name===was), next=snacks.map(key).join('|');
   const lost=mine?data.cooks.filter(c=>mine.snacks.some(s=>key(s)===key(c.snack))&&!snacks.some(s=>key(s)===key(c.snack))&&!data.people.some(p=>p!==mine&&p.snacks.some(s=>key(s)===key(c.snack)))):[];
+  const sig=JSON.stringify([next,lost]);
   if(lost.length&&warned!==sig){warned=sig;return tell('msg',lost.map(c=>`${key(c.cook)===key(was)?'You':c.cook} already signed up to buy ${c.snack}.`).join(' ')+' Saving this change cancels that. Press Save changes again to go ahead.',true)}
   tell('msg','Saving…');
   const d=await act({action:'save',name,snacks,editing:was});
