@@ -43,11 +43,9 @@ button{min-height:44px;padding:8px 16px;font:inherit;font-weight:800;border-radi
 button.go{background:var(--pine);color:var(--onpine)}
 button.text{border-color:transparent;text-decoration:underline;padding-inline:8px}
 header button.text.sw{color:#fff;margin:6px 0 0 -8px}
-button:disabled,input:disabled{opacity:.55;cursor:default}
+button:disabled,input:disabled,select:disabled{opacity:.55;cursor:default}
 :focus-visible{outline:3px solid #e9a13b;outline-offset:2px}
-#ideas{margin-top:20px}#chips{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
-#chips button{max-width:100%;border-radius:22px;overflow-wrap:anywhere;text-align:left}
-#chips button[aria-pressed=true]{background:var(--pine);color:var(--onpine)}#chips button[aria-pressed=true]::before{content:"\2713  "}
+select{width:100%;min-height:46px;margin-top:4px;padding:8px 40px 8px 12px;font:inherit;color:inherit;text-overflow:ellipsis;border:1.5px solid var(--soft);border-radius:8px;appearance:none;-webkit-appearance:none;background:var(--field) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='14' height='9'%3E%3Cpath d='M1 1l6 6 6-6' fill='none' stroke='%239a6f75' stroke-width='2'/%3E%3C/svg%3E") no-repeat right 14px center}
 .extra{display:flex;gap:4px;align-items:end}.extra label{flex:1}#more{margin-top:14px}
 .acts{display:flex;flex-wrap:wrap;gap:8px;margin-top:20px}
 .msg{margin-top:12px;font-weight:700}.msg:empty{display:none}.msg.bad{color:var(--err)}
@@ -112,7 +110,7 @@ li strong{font-size:19px;line-height:1.25}
     <h2 id="favTitle" tabindex="-1"></h2>
     <form id="add">
       <label for="name">Your name</label><input id="name" maxlength="40" autocomplete="name" required>
-      <div id="ideas" hidden><p><b>Already on the list</b></p><p class="soft">Tap any you love to make them your favorites too, or type your own below.</p><div id="chips"></div></div>
+      <div id="ideas" hidden><label for="listed">Pick from snacks already on the list</label><select id="listed"></select><p class="soft" style="margin-top:6px">Or type your own below.</p></div>
       <div id="fields"></div>
       <button type="button" id="more" hidden>Add another snack</button>
       <div class="acts"><button class="go" id="send"></button><button type="button" id="cancel">Cancel</button></div>
@@ -179,7 +177,7 @@ function take(d){
   const s=JSON.stringify([d.people,d.cooks]);
   data={people:d.people,cooks:d.cooks,max:d.max||3};note('');
   if(s!==last){last=s;if(view==='list')draw()}
-  if(view==='favs')ideas();
+  if(view==='favs'&&document.activeElement!==$('listed'))ideas(); // never redraw an open drop-down
 }
 async function refresh(){
   if(busy||polling||document.hidden)return;
@@ -196,7 +194,7 @@ async function act(body){
   busy=false;take(d);lock();
   return d;
 }
-function lock(){for(const b of document.querySelectorAll('button,input'))b.disabled=busy||!API}
+function lock(){for(const b of document.querySelectorAll('button,input,select'))b.disabled=busy||!API}
 
 // ---- Screens
 function show(v){
@@ -212,7 +210,7 @@ function show(v){
 }
 function gate(){calm();me='';tell('askMsg','',true);tell('listMsg','');$('who').value=mem.get();show('gate')}
 function enter(name){me=name;mem.set(name);tell('listMsg','');show('list')}
-// ---- Favorites form: 3 snacks, plus extras, typed in or tapped from the list
+// ---- Favorites form: 3 snacks, plus extras, typed in or picked from the list
 const NTH=['Favorite','Second','Third','Fourth','Fifth','Sixth','Seventh','Eighth','Ninth','Tenth'];
 const inputs=()=>[...$('fields').querySelectorAll('input')], vals=()=>inputs().map(i=>i.value.replace(/\s+/g,' ').trim());
 function setVals(list){
@@ -227,21 +225,23 @@ let shown='';
 function ideas(){
   const all=new Map(), mine=new Set(vals().map(key));
   for(const p of data.people)for(const s of p.snacks)if(!all.has(key(s)))all.set(key(s),s);
-  const list=[...all.values()].sort((a,b)=>a.localeCompare(b)), sig=JSON.stringify(list);
-  if(sig!==shown){shown=sig;$('chips').replaceChildren(...list.map(s=>el('button',{type:'button',textContent:s,onclick:()=>pick(s)})))}
-  for(const b of $('chips').children)b.setAttribute('aria-pressed',mine.has(key(b.textContent)));
+  const list=[...all.values()].sort((a,b)=>a.localeCompare(b)), sig=JSON.stringify([list,[...mine]]);
+  if(sig!==shown){shown=sig;$('listed').replaceChildren(el('option',{value:'',textContent:'Choose a snack…'}),
+    ...list.map(s=>{const have=mine.has(key(s));return el('option',{value:s,textContent:s+(have?' (added)':''),disabled:have})}))}
+  $('listed').value='';
   $('ideas').hidden=!list.length;
   $('more').hidden=inputs().length>=data.max;
 }
 function pick(s){
-  const v=vals(), at=v.findIndex(x=>key(x)===key(s)), gap=v.indexOf('');
+  const v=vals(), gap=v.indexOf('');
   tell('msg','');
-  if(at>=0){if(at<3&&v.length<=3)v[at]='';else v.splice(at,1);return setVals(v)}
   if(gap>=0)v[gap]=s;
   else if(v.length<data.max)v.push(s);
-  else return tell('msg',`All ${v.length} spots are full. Clear one to add ${s}.`,true);
+  else{$('listed').value='';return tell('msg',`All ${v.length} spots are full. Clear one to add ${s}.`,true)}
   setVals(v);
 }
+$('listed').onchange=e=>{if(e.target.value)pick(e.target.value)};
+$('listed').onblur=()=>{if(view==='favs')ideas()};
 $('more').onclick=()=>{setVals([...vals(),'']);inputs().at(-1).focus()};
 function favs(name){
   const p=me&&data.people.find(p=>p.name===me);warned='';
