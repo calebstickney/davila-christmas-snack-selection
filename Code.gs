@@ -1,7 +1,9 @@
 // Davila Christmas Snack Selection: the shared list, stored in the Google Sheet this script is attached to.
 // Setup steps are in README.md.
 
-var PEOPLE = ['Name', 'Snack 1', 'Snack 2', 'Snack 3'];
+var MIN_SNACKS = 3, MAX_SNACKS = 8;
+var PEOPLE = ['Name'];
+for (var n = 1; n <= MAX_SNACKS; n++) PEOPLE.push('Snack ' + n);
 var COOKS = ['Snack', 'Who is making it'];
 var MAX_PEOPLE = 40;
 
@@ -47,6 +49,7 @@ function reply_(work) {
 }
 
 function list_(out) {
+  out.max = MAX_SNACKS; // Tells the page that extra favorites can be saved.
   out.people = read_('People', PEOPLE).map(function (r) {
     return { name: r[0], snacks: r.slice(1).filter(String) };
   });
@@ -62,14 +65,15 @@ function save_(b) {
   var name = clean_(b.name, 40);
   var snacks = (Array.isArray(b.snacks) ? b.snacks : []).map(function (s) { return clean_(s, 60); }).filter(String);
   if (!name) throw new Error('Please enter your name.');
-  if (snacks.length !== 3) throw new Error('Please enter 3 snacks.');
-  if (key_(snacks[0]) === key_(snacks[1]) || key_(snacks[0]) === key_(snacks[2]) || key_(snacks[1]) === key_(snacks[2]))
-    throw new Error('Please pick 3 different snacks.');
+  if (snacks.length < MIN_SNACKS) throw new Error('Please enter at least ' + MIN_SNACKS + ' snacks.');
+  if (snacks.length > MAX_SNACKS) throw new Error('Please enter no more than ' + MAX_SNACKS + ' snacks.');
+  var keys = snacks.map(key_);
+  if (keys.some(function (k, i) { return keys.indexOf(k) !== i; })) throw new Error('Please make each snack different.');
 
   var rows = read_('People', PEOPLE), was = key_(clean_(b.editing, 40));
   var at = was ? find_(rows, was) : -1, same = find_(rows, key_(name));
   // A repeat of a save that already worked, such as after a dropped connection.
-  if (same >= 0 && at < 0 && rows[same].slice(1).map(key_).join('|') === snacks.map(key_).join('|')) return { dropped: [] };
+  if (same >= 0 && at < 0 && rows[same].slice(1).filter(String).map(key_).join('|') === keys.join('|')) return { dropped: [] };
   if (was && at < 0) throw new Error('That entry was removed by someone else. Add it again as new.');
   if (same >= 0 && same !== at)
     throw new Error(rows[same][0] + ' is already on the list. Go back and choose that name, or add a last initial.');
@@ -160,10 +164,9 @@ function read_(name, head) {
 
 function write_(name, head, rows) {
   var sh = sheet_(name, head), n = Math.max(sh.getLastRow() - 1, rows.length);
-  if (!n) return;
   // One write replaces old rows and blanks leftovers, so the list is never half saved.
   // The leading ' makes Sheets keep every entry as plain text, never a formula or a date.
-  var out = [];
+  var out = [head];
   for (var i = 0; i < n; i++) out.push(head.map(function (_, c) { return rows[i] && rows[i][c] ? "'" + rows[i][c] : ''; }));
-  sh.getRange(2, 1, n, head.length).setValues(out);
+  sh.getRange(1, 1, n + 1, head.length).setValues(out);
 }

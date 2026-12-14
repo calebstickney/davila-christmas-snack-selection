@@ -45,6 +45,10 @@ button.text{border-color:transparent;text-decoration:underline;padding-inline:8p
 header button.text.sw{color:#fff;margin:6px 0 0 -8px}
 button:disabled,input:disabled{opacity:.55;cursor:default}
 :focus-visible{outline:3px solid #e9a13b;outline-offset:2px}
+#ideas{margin-top:20px}#chips{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
+#chips button{max-width:100%;border-radius:22px;overflow-wrap:anywhere;text-align:left}
+#chips button[aria-pressed=true]{background:var(--pine);color:var(--onpine)}#chips button[aria-pressed=true]::before{content:"\2713  "}
+.extra{display:flex;gap:4px;align-items:end}.extra label{flex:1}#more{margin-top:14px}
 .acts{display:flex;flex-wrap:wrap;gap:8px;margin-top:20px}
 .msg{margin-top:12px;font-weight:700}.msg:empty{display:none}.msg.bad{color:var(--err)}
 #note{position:relative;z-index:3;background:light-dark(#ffe9b8,#4a3510);padding-block:12px;font-weight:700}
@@ -54,7 +58,7 @@ button:disabled,input:disabled{opacity:.55;cursor:default}
 .cols{display:grid;grid-template-columns:minmax(0,7fr) minmax(0,4fr);gap:48px;align-items:start}
 aside{margin-top:16px;background:var(--red);color:#fff;border-radius:14px;padding:22px}aside .soft{color:#fbdfe2}
 #board li{flex-wrap:nowrap;padding:12px 0;border-color:#ffffff40}#board li>div{flex:1}
-#board .pips{flex:none;display:flex;gap:6px}#board i{width:16px;height:16px;border-radius:50%;border:2px solid #ffd35c}#board i.on{background:#ffd35c}
+#board .pips{flex:none;display:flex;flex-wrap:wrap;max-width:104px;gap:6px}#board i{width:16px;height:16px;border-radius:50%;border:2px solid #ffd35c}#board i.on{background:#ffd35c}
 #board b{font-size:20px;font-variant-numeric:tabular-nums}
 ul,ol{list-style:none;margin:16px 0 0;padding:0}
 li{display:flex;flex-wrap:wrap;align-items:center;gap:10px 16px;padding:14px 12px;border-top:1px solid var(--line)}
@@ -108,9 +112,9 @@ li strong{font-size:19px;line-height:1.25}
     <h2 id="favTitle" tabindex="-1"></h2>
     <form id="add">
       <label for="name">Your name</label><input id="name" maxlength="40" autocomplete="name" required>
-      <label for="s1">Favorite snack</label><input id="s1" maxlength="60" autocomplete="off" required>
-      <label for="s2">Second snack</label><input id="s2" maxlength="60" autocomplete="off" required>
-      <label for="s3">Third snack</label><input id="s3" maxlength="60" autocomplete="off" required>
+      <div id="ideas" hidden><p><b>Already on the list</b></p><p class="soft">Tap any you love to make them your favorites too, or type your own below.</p><div id="chips"></div></div>
+      <div id="fields"></div>
+      <button type="button" id="more" hidden>Add another snack</button>
       <div class="acts"><button class="go" id="send"></button><button type="button" id="cancel">Cancel</button></div>
       <p class="msg" id="msg" role="status"></p>
     </form>
@@ -173,8 +177,9 @@ async function call(body){
 function take(d){
   if(!d.people)return;
   const s=JSON.stringify([d.people,d.cooks]);
-  data={people:d.people,cooks:d.cooks};note('');
+  data={people:d.people,cooks:d.cooks,max:d.max||3};note('');
   if(s!==last){last=s;if(view==='list')draw()}
+  if(view==='favs')ideas();
 }
 async function refresh(){
   if(busy||polling||document.hidden)return;
@@ -207,12 +212,42 @@ function show(v){
 }
 function gate(){calm();me='';tell('askMsg','',true);tell('listMsg','');$('who').value=mem.get();show('gate')}
 function enter(name){me=name;mem.set(name);tell('listMsg','');show('list')}
+// ---- Favorites form: 3 snacks, plus extras, typed in or tapped from the list
+const NTH=['Favorite','Second','Third','Fourth','Fifth','Sixth','Seventh','Eighth','Ninth','Tenth'];
+const inputs=()=>[...$('fields').querySelectorAll('input')], vals=()=>inputs().map(i=>i.value.replace(/\s+/g,' ').trim());
+function setVals(list){
+  $('fields').replaceChildren(...Array.from({length:Math.max(3,list.length)},(_,i)=>{
+    const box=el('input',{id:'s'+(i+1),maxLength:60,autocomplete:'off',required:i<3,value:list[i]||'',oninput:ideas});
+    const lab=el('label',{},(NTH[i]||'Another')+' snack',box);
+    return i<3?lab:el('div',{className:'extra'},lab,el('button',{type:'button',className:'text',textContent:'Remove',ariaLabel:`Remove ${NTH[i].toLowerCase()} snack`,onclick:()=>{setVals(vals().filter((_,n)=>n!==i));($('more').hidden?$('s3'):$('more')).focus()}}));
+  }));
+  ideas();
+}
+let shown='';
+function ideas(){
+  const all=new Map(), mine=new Set(vals().map(key));
+  for(const p of data.people)for(const s of p.snacks)if(!all.has(key(s)))all.set(key(s),s);
+  const list=[...all.values()].sort((a,b)=>a.localeCompare(b)), sig=JSON.stringify(list);
+  if(sig!==shown){shown=sig;$('chips').replaceChildren(...list.map(s=>el('button',{type:'button',textContent:s,onclick:()=>pick(s)})))}
+  for(const b of $('chips').children)b.setAttribute('aria-pressed',mine.has(key(b.textContent)));
+  $('ideas').hidden=!list.length;
+  $('more').hidden=inputs().length>=data.max;
+}
+function pick(s){
+  const v=vals(), at=v.findIndex(x=>key(x)===key(s)), gap=v.indexOf('');
+  tell('msg','');
+  if(at>=0){if(at<3&&v.length<=3)v[at]='';else v.splice(at,1);return setVals(v)}
+  if(gap>=0)v[gap]=s;
+  else if(v.length<data.max)v.push(s);
+  else return tell('msg',`All ${v.length} spots are full. Clear one to add ${s}.`,true);
+  setVals(v);
+}
+$('more').onclick=()=>{setVals([...vals(),'']);inputs().at(-1).focus()};
 function favs(name){
   const p=me&&data.people.find(p=>p.name===me);warned='';
-  $('name').value=name;[1,2,3].forEach(i=>$('s'+i).value=p?p.snacks[i-1]||'':'');
+  $('name').value=name;setVals(p?p.snacks:[]);
   $('favTitle').textContent=p?'Edit your favorites':'What are your favorites?';
   $('send').textContent=p?'Save changes':'Add my favorites';tell('msg','');show('favs');
-  if(!p)$('s1').focus({preventScroll:true});
 }
 $('ask').onsubmit=async e=>{
   e.preventDefault();
@@ -237,9 +272,9 @@ $('cancel').onclick=()=>me?show('list'):gate();
 $('edit').onclick=()=>favs(me);
 $('add').onsubmit=async e=>{
   e.preventDefault();
-  const name=$('name').value.replace(/\s+/g,' ').trim(), snacks=[1,2,3].map(i=>$('s'+i).value.trim()), was=me;
-  if(!name||snacks.some(s=>!s))return tell('msg','Please fill in your name and 3 snacks.',true);
-  if(new Set(snacks.map(key)).size<3)return tell('msg','Please pick 3 different snacks.',true);
+  const name=$('name').value.replace(/\s+/g,' ').trim(), snacks=vals().filter(Boolean), was=me;
+  if(!name||snacks.length<3)return tell('msg','Please fill in your name and at least 3 snacks.',true);
+  if(new Set(snacks.map(key)).size<snacks.length)return tell('msg','You have the same snack twice. Please make each one different.',true);
   // Changing a snack that already has a cook cancels that sign-up, so ask first.
   const mine=was&&data.people.find(p=>p.name===was), sig=snacks.map(key).join('|');
   const lost=mine?data.cooks.filter(c=>mine.snacks.some(s=>key(s)===key(c.snack))&&!snacks.some(s=>key(s)===key(c.snack))&&!data.people.some(p=>p!==mine&&p.snacks.some(s=>key(s)===key(c.snack)))):[];
