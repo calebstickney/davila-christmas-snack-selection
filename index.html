@@ -1,0 +1,318 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Davila Christmas Food Selection</title>
+<meta name="description" content="Share your 3 favorite snacks and sign up to make one for Christmas.">
+<meta name="robots" content="noindex">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Ccircle cx='16' cy='16' r='15' fill='%23c98545'/%3E%3Cg fill='%23fff'%3E%3Ccircle cx='11' cy='12' r='3'/%3E%3Ccircle cx='21' cy='14' r='3'/%3E%3Ccircle cx='14' cy='22' r='3'/%3E%3C/g%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Berkshire+Swash&family=Nunito+Sans:wght@400;700;800&display=swap">
+<style>
+:root{color-scheme:light dark;--red:light-dark(#a8182d,#7d1022);--bg:light-dark(#fff,#1d0a0e);--ink:light-dark(#2b1014,#fbeeee);--soft:light-dark(#6d4a4f,#d3b1b5);--line:light-dark(#ead9da,#4b262c);--field:light-dark(#fff,#2b1217);--pine:light-dark(#14563d,#8fd6b3);--onpine:light-dark(#fff,#0b2b1e);--done:light-dark(#e3f1e9,#16382b);--err:light-dark(#a8182d,#ff9dab)}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;min-height:100vh;background:var(--bg);color:var(--ink);font:16px/1.5 "Nunito Sans",system-ui,sans-serif;overflow-x:clip}
+h1,h2{font-family:"Berkshire Swash",Georgia,serif;font-weight:400;line-height:1.05;margin:0;text-wrap:balance}
+h1{font-size:clamp(38px,6vw,64px)}h2{font-size:32px}h2:focus{outline:none}
+p{margin:0}
+.wrap{max-width:1140px;margin:auto;padding-inline:max(5vw,16px)}
+header{position:relative;background:var(--red);color:#fff;overflow:hidden}
+header>.wrap{position:relative;display:grid;grid-template-columns:1fr 1.1fr;gap:24px;align-items:end}
+.hi{position:relative;z-index:1;padding-block:72px 64px}
+.hi>p{margin-top:14px;font-size:18px;max-width:34ch}
+.scene{display:block;width:100%;height:auto;overflow:visible}
+.lights{position:absolute;inset:0 0 auto;width:100%;height:46px;z-index:2}
+.lights circle{animation:glow 2.4s ease-in-out infinite alternate}
+.lights circle:nth-of-type(3n){animation-delay:-.8s}.lights circle:nth-of-type(3n+1){animation-delay:-1.6s}
+@keyframes glow{to{opacity:.4}}
+#snow i{position:absolute;top:-12px;border-radius:50%;background:#fff;opacity:.75;animation:fall linear infinite}
+@keyframes fall{to{transform:translate(30px,105vh)}}
+.gate header{min-height:100vh;min-height:100svh;display:grid;align-items:end}
+.gate header>.wrap{width:100%}
+.gate .hi{padding-block:80px 96px}
+#ask,#pick{margin-top:28px;max-width:440px;background:var(--bg);color:var(--ink);border-radius:14px;padding:22px}
+#ask label{margin:0;font-size:20px}
+#choices{display:grid;gap:8px;margin-top:14px}
+#choices button{text-align:left;font-size:18px;overflow-wrap:anywhere}
+main{padding-block:44px 64px}
+.narrow{max-width:520px}
+label{display:block;font-weight:700;margin-top:16px}
+input{width:100%;min-height:46px;margin-top:4px;padding:8px 12px;font:inherit;color:inherit;background:var(--field);border:1.5px solid var(--soft);border-radius:8px}
+button{min-height:44px;padding:8px 16px;font:inherit;font-weight:800;border-radius:8px;border:1.5px solid var(--pine);background:none;color:var(--pine);cursor:pointer}
+button.go{background:var(--pine);color:var(--onpine)}
+button.text{border-color:transparent;text-decoration:underline;padding-inline:8px}
+header button.text.sw{color:#fff;margin:6px 0 0 -8px}
+button:disabled,input:disabled{opacity:.55;cursor:default}
+:focus-visible{outline:3px solid #e9a13b;outline-offset:2px}
+.acts{display:flex;flex-wrap:wrap;gap:8px;margin-top:20px}
+.msg{margin-top:12px;font-weight:700}.msg:empty{display:none}.msg.bad{color:var(--err)}
+#note{position:relative;z-index:3;background:light-dark(#ffe9b8,#4a3510);padding-block:12px;font-weight:700}
+.soft{color:var(--soft)}.soft,strong,.made{overflow-wrap:anywhere}
+.top{display:grid;grid-template-columns:1fr auto;gap:24px;align-items:end}
+.top svg{width:120px;height:140px}
+.top circle.off{fill:light-dark(#0e3f2d,#123d2c)}
+.cols{display:grid;grid-template-columns:minmax(0,7fr) minmax(0,4fr);gap:48px;align-items:start}
+aside{margin-top:16px;background:var(--red);color:#fff;border-radius:14px;padding:22px}aside .soft{color:#fbdfe2}
+#board li{flex-wrap:nowrap;padding:12px 0;border-color:#ffffff40}#board li>div{flex:1}
+#board .pips{flex:none;display:flex;gap:6px}#board i{width:16px;height:16px;border-radius:50%;border:2px solid #ffd35c}#board i.on{background:#ffd35c}
+#board b{font-size:20px;font-variant-numeric:tabular-nums}
+ul,ol{list-style:none;margin:16px 0 0;padding:0}
+li{display:flex;flex-wrap:wrap;align-items:center;gap:10px 16px;padding:14px 12px;border-top:1px solid var(--line)}
+li>div{flex:1 1 220px}
+li.done{background:var(--done)}
+li strong{font-size:19px;line-height:1.25}
+.made{font-weight:800;color:var(--pine)}
+#mine{margin-top:48px}
+[hidden]{display:none!important}
+@media(max-width:860px){.cols{grid-template-columns:minmax(0,1fr);gap:32px}aside{order:-1}}
+@media(max-width:760px){header>.wrap{grid-template-columns:minmax(0,1fr);gap:0}.hi{padding-block:64px 20px}.gate .hi{padding-block:64px 40px}main{padding-block:32px 48px}}
+@media(prefers-reduced-motion:reduce){#snow{display:none}.lights circle{animation:none}}
+</style>
+</head>
+<body class="gate">
+<div id="note" role="status" hidden><div class="wrap"></div></div>
+<header>
+  <div id="snow" aria-hidden="true"></div>
+  <svg class="lights" id="lights" aria-hidden="true"></svg>
+  <div class="wrap">
+    <div class="hi">
+      <h1>Davila Christmas Food Selection</h1>
+      <p id="intro">Share your 3 favorite snacks, then pick one to make for the family.</p>
+      <button type="button" class="text sw" id="switch" hidden>Not you? Switch person</button>
+      <form id="ask"><label for="who">What's your name?</label><input id="who" maxlength="40" autocomplete="name" required>
+        <div class="acts"><button class="go" id="enter">Come on in</button></div><p class="msg bad" id="askMsg" role="alert"></p></form>
+      <div id="pick" hidden><h2 tabindex="-1">Is one of these you?</h2><div id="choices"></div></div>
+    </div>
+    <svg class="scene" viewBox="0 0 560 270" role="img" aria-label="A gingerbread man, a mug of cocoa, a candy cane and a plate of cookies on a table">
+    <g fill="#fff" opacity=".5"><circle cx="40" cy="60" r="4"/><circle cx="118" cy="24" r="5"/><circle cx="215" cy="70" r="4"/><circle cx="300" cy="28" r="5"/><circle cx="392" cy="62" r="4"/><circle cx="486" cy="30" r="5"/><circle cx="535" cy="92" r="4"/></g>
+    <g fill="#7c1020"><path d="M-40 226l70-150 70 150zM190 226l62-170 62 170zM440 226l75-160 75 160z"/></g>
+    <path d="M-3000 226h6000v600h-6000z" fill="#5e0c1a"/>
+    <g fill="#420711"><ellipse cx="102" cy="236" rx="66" ry="8"/><ellipse cx="246" cy="236" rx="70" ry="8"/><ellipse cx="436" cy="240" rx="112" ry="10"/></g>
+    <g stroke="#b56e33" stroke-width="36" stroke-linecap="round" fill="none"><path d="M100 130v42M52 134h96M88 174l-16 42M112 174l16 42"/></g>
+    <circle cx="100" cy="84" r="36" fill="#b56e33"/>
+    <g stroke="#fff" stroke-width="4" stroke-linecap="round" fill="none"><path d="M44 126v16M156 126v16M62 206l16 6M122 212l16-6M86 94q14 14 28 0"/></g>
+    <g fill="#fff"><circle cx="88" cy="78" r="5"/><circle cx="112" cy="78" r="5"/></g><g fill="#1c7a56"><circle cx="100" cy="134" r="6"/><circle cx="100" cy="156" r="6"/></g>
+    <path d="M286 152h16a26 26 0 0 1 0 52h-16" fill="none" stroke="#d9e8df" stroke-width="13"/>
+    <path d="M196 126h96v86q0 24-24 24h-48q-24 0-24-24z" fill="#fff"/><path d="M270 126h22v86q0 24-24 24h-14q16-6 16-24z" fill="#d9e8df"/>
+    <path d="M196 164h96v20h-96z" fill="#1c7a56"/>
+    <ellipse cx="244" cy="126" rx="48" ry="12" fill="#5b2d17"/><g fill="#fff"><rect x="214" y="108" width="24" height="18" rx="6"/><rect x="240" y="112" width="24" height="18" rx="6"/></g>
+    <g fill="none" stroke-linecap="round"><path d="M344 228V126a24 24 0 0 1 48 0v8" stroke="#fff" stroke-width="18"/><path d="M344 228V126a24 24 0 0 1 48 0v8" stroke="#e0364c" stroke-width="18" stroke-dasharray="11 15" stroke-linecap="butt"/></g>
+    <g><g fill="#a9652d"><circle cx="410" cy="200" r="31"/><circle cx="470" cy="200" r="31"/><circle cx="440" cy="160" r="31"/></g><g fill="#d4944f"><circle cx="407" cy="197" r="29"/><circle cx="467" cy="197" r="29"/><circle cx="437" cy="157" r="29"/></g>
+    <g fill="#4a2412"><circle cx="396" cy="190" r="5"/><circle cx="414" cy="186" r="5"/><circle cx="406" cy="206" r="5"/><circle cx="458" cy="188" r="5"/><circle cx="478" cy="194" r="5"/><circle cx="464" cy="208" r="5"/><circle cx="426" cy="150" r="5"/><circle cx="446" cy="146" r="5"/><circle cx="440" cy="166" r="5"/></g></g>
+    <path d="M336 220h202q-14 20-40 20H376q-26 0-40-20z" fill="#fff"/><path d="M350 230h174q-12 10-26 10H376q-14 0-26-10z" fill="#d9e8df"/>
+  </svg>
+  </div>
+</header>
+<main class="wrap" hidden>
+  <section id="favs" class="narrow" hidden>
+    <h2 id="favTitle" tabindex="-1"></h2>
+    <form id="add">
+      <label for="name">Your name</label><input id="name" maxlength="40" autocomplete="name" required>
+      <label for="s1">Favorite snack</label><input id="s1" maxlength="60" autocomplete="off" required>
+      <label for="s2">Second snack</label><input id="s2" maxlength="60" autocomplete="off" required>
+      <label for="s3">Third snack</label><input id="s3" maxlength="60" autocomplete="off" required>
+      <div class="acts"><button class="go" id="send"></button><button type="button" id="cancel">Cancel</button></div>
+      <p class="msg" id="msg" role="status"></p>
+    </form>
+  </section>
+  <section id="list" hidden>
+    <div class="top"><div><h2 id="listTitle" tabindex="-1">Pick a snack to make</h2><p class="soft" id="count" style="margin:8px 0 14px"></p><button type="button" id="filter" aria-pressed="false">Show unclaimed only</button></div>
+      <svg viewBox="0 0 120 140" id="tree" role="img"></svg></div>
+    <p class="msg" id="listMsg" role="status"></p>
+    <div class="cols"><div><ul id="snacks"></ul>
+    <div id="mine"><h2>Your favorites</h2><ul id="own"></ul><div class="acts"><button type="button" id="edit">Edit my favorites</button><button type="button" class="text" id="leave">Remove me</button></div></div></div>
+    <aside><h2>Leaderboard</h2><p class="soft" style="margin-top:8px">How many of each person's 3 favorites have a cook. Fewest first, so start at the top!</p><ol id="board"></ol></aside></div>
+  </section>
+</main>
+<script src="config.js"></script>
+<script>
+{
+const $=id=>document.getElementById(id), API=window.SNACK_API||'';
+const key=s=>s.toLowerCase().replace(/\s+/g,' ').trim();
+const mem={get(){try{return localStorage.getItem('snackName')||''}catch{return''}},set(v){try{localStorage.setItem('snackName',v)}catch{}}};
+const el=(tag,props={},...kids)=>{const e=Object.assign(document.createElement(tag),props);e.append(...kids);return e};
+const BULBS=['#ffd35c','#5fd39b','#7cc7ff','#ff8fa0','#fff'];
+let data=null, last='', me='', view='gate', openOnly=false, busy=false;
+
+const note=t=>{$('note').hidden=!t;$('note').firstElementChild.textContent=t};
+const tell=(id,t,bad)=>{$(id).textContent=t;$(id).className='msg'+(bad?' bad':'')};
+
+// ---- Name matching: suggests people already on the list when a name is close but not the same.
+const plain=s=>key(s.normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/[^\p{L}\p{N}\s]/gu,''));
+function edits(a,b){
+  let row=[...Array(b.length+1).keys()];
+  for(let i=1;i<=a.length;i++){const next=[i];for(let j=1;j<=b.length;j++)next[j]=Math.min(next[j-1]+1,row[j]+1,row[j-1]+(a[i-1]!==b[j-1]));row=next}
+  return row[b.length];
+}
+function alike(a,b){
+  if(a===b)return true;
+  const n=Math.min(a.length,b.length);
+  if(a.startsWith(b)||b.startsWith(a))return true;
+  if(n>=3&&[...a].sort().join('')===[...b].sort().join(''))return true; // swapped letters, like Jhon
+  return n>=3&&(a.slice(0,3)===b.slice(0,3)||edits(a,b)<=(n>5?2:1));
+}
+function similar(typed){
+  const t=plain(typed), w=t.split(' ');
+  if(!t)return [];
+  // First names decide it. A shared last name alone doesn't, since families share them.
+  return data.people.filter(p=>{const q=plain(p.name), v=q.split(' ');
+    return alike(w[0],v[0])||edits(t,q)<=1||(w.length===1&&v.includes(t))});
+}
+
+// ---- Talking to the sheet
+async function call(body){
+  const stop=new AbortController(), timer=setTimeout(()=>stop.abort(),30000);
+  try{
+    // A plain-text body avoids a CORS preflight, which Apps Script can't answer.
+    const r=await fetch(API,body?{method:'POST',body:JSON.stringify(body),signal:stop.signal}:{signal:stop.signal});
+    return await r.json();
+  }catch{return {ok:false,error:"Couldn't reach the list. Check your connection and try again."}}
+  finally{clearTimeout(timer)}
+}
+function take(d){
+  if(!d.people)return;
+  const s=JSON.stringify([d.people,d.cooks]);
+  data={people:d.people,cooks:d.cooks};note('');
+  if(s!==last){last=s;if(view==='list')draw()}
+}
+async function refresh(){
+  if(busy||document.hidden)return;
+  const d=await call();
+  if(busy)return;
+  if(d.people)take(d);else if(data)note('This list may be out of date. Trying again shortly.');
+}
+async function act(body){
+  if(busy)return null;
+  busy=true;lock();
+  const d=await call(body);
+  busy=false;take(d);lock();
+  return d;
+}
+function lock(){for(const b of document.querySelectorAll('button,input'))b.disabled=busy||!API}
+
+// ---- Screens
+function show(v){
+  view=v;
+  document.body.className=v==='gate'||v==='pick'?'gate':'';
+  $('ask').hidden=v!=='gate';$('pick').hidden=v!=='pick';
+  document.querySelector('main').hidden=v==='gate'||v==='pick';
+  $('favs').hidden=v!=='favs';$('list').hidden=v!=='list';$('switch').hidden=v==='gate'||v==='pick';
+  $('intro').textContent=v==='list'?`Merry Christmas, ${me}!`:'Share your 3 favorite snacks, then pick one to make for the family.';
+  if(v==='list')draw();
+  scrollTo(0,0);
+  (v==='gate'?$('who'):v==='pick'?$('pick').querySelector('h2'):v==='favs'?$('favTitle'):$('listTitle')).focus({preventScroll:true});
+}
+function gate(){me='';tell('askMsg','',true);tell('listMsg','');$('who').value=mem.get();show('gate')}
+function enter(name){me=name;mem.set(name);tell('listMsg','');show('list')}
+function favs(name){
+  const p=me&&data.people.find(p=>p.name===me);
+  $('name').value=name;[1,2,3].forEach(i=>$('s'+i).value=p?p.snacks[i-1]||'':'');
+  $('favTitle').textContent=p?'Edit your favorites':'What are your favorites?';
+  $('send').textContent=p?'Save changes':'Add my favorites';tell('msg','');show('favs');
+  if(!p)$('s1').focus({preventScroll:true});
+}
+$('ask').onsubmit=async e=>{
+  e.preventDefault();
+  const typed=$('who').value.replace(/\s+/g,' ').trim();
+  if(!typed)return tell('askMsg','Please enter your name.',true);
+  tell('askMsg','');$('enter').textContent='Checking the list…';
+  const d=await act();
+  $('enter').textContent='Come on in';
+  if(!d)return;
+  if(!d.people)return tell('askMsg',d.error,true);
+  const same=data.people.find(p=>plain(p.name)===plain(typed)&&plain(typed)||key(p.name)===key(typed));
+  if(same)return enter(same.name);
+  const near=similar(typed);
+  if(!near.length)return favs(typed);
+  $('choices').replaceChildren(...near.map(p=>el('button',{type:'button',className:'go',textContent:p.name,onclick:()=>enter(p.name)})),
+    el('button',{type:'button',textContent:`No, I'm new. Add ${typed}`,onclick:()=>favs(typed)}),
+    el('button',{type:'button',className:'text',textContent:'Type a different name',onclick:()=>show('gate')}));
+  show('pick');
+};
+$('switch').onclick=gate;
+$('cancel').onclick=()=>me?show('list'):gate();
+$('edit').onclick=()=>favs(me);
+$('add').onsubmit=async e=>{
+  e.preventDefault();
+  const name=$('name').value.replace(/\s+/g,' ').trim(), snacks=[1,2,3].map(i=>$('s'+i).value.trim()), was=me;
+  if(!name||snacks.some(s=>!s))return tell('msg','Please fill in your name and 3 snacks.',true);
+  if(new Set(snacks.map(key)).size<3)return tell('msg','Please pick 3 different snacks.',true);
+  tell('msg','Saving…');
+  const d=await act({action:'save',name,snacks,editing:was});
+  if(!d)return;
+  if(!d.ok)return tell('msg',d.error,true);
+  enter(name);
+  tell('listMsg',(was?'Your changes are saved.':'Your favorites are on the list. Now pick something to make!')+gone(d));
+};
+const gone=d=>(d.dropped||[]).map(x=>` ${x.cook} is no longer down for ${x.snack}, since nobody has it on their list.`).join('');
+let sure=0;
+$('leave').onclick=async()=>{
+  const calm=()=>{clearTimeout(sure);sure=0;$('leave').textContent='Remove me'};
+  if(!sure){$('leave').textContent='Yes, remove my favorites and sign-ups';sure=setTimeout(calm,6000);return}
+  calm();
+  const d=await act({action:'remove',name:me});
+  if(d&&d.ok){mem.set('');gate()}else if(d)tell('listMsg',d.error,true);
+};
+$('filter').onclick=()=>{openOnly=!openOnly;$('filter').setAttribute('aria-pressed',openOnly);$('filter').textContent=openOnly?'Show all snacks':'Show unclaimed only';draw()};
+
+// ---- The list
+function draw(){
+  if(!data.people.some(p=>p.name===me)){const n=me;gate();return tell('askMsg',`${n} is no longer on the list. Enter your name to add yourself again.`,true)}
+  const map=new Map();
+  for(const p of data.people)for(const s of p.snacks){const k=key(s);if(!map.has(k))map.set(k,{k,snack:s,by:[]});map.get(k).by.push(p.name)}
+  const cooks=new Map(data.cooks.map(c=>[key(c.snack),c.cook]));
+  const all=[...map.values()].sort((a,b)=>b.by.length-a.by.length||a.snack.localeCompare(b.snack));
+  const others=all.filter(x=>x.by.some(n=>n!==me)), own=all.filter(x=>x.by.includes(me));
+  const left=others.filter(x=>!cooks.has(x.k)).length;
+  const row=x=>{
+    const cook=cooks.get(x.k), mine=cook&&key(cook)===key(me);
+    const by=x.by.map(n=>n===me?'you':n).sort((a,b)=>(b==='you')-(a==='you'));
+    const li=el('li',{className:cook?'done':''},el('div',{},el('strong',{textContent:x.snack}),el('div',{className:'soft',textContent:'A favorite of '+by.join(', ')})));
+    const go=(label,cls,aria,action)=>el('button',{type:'button',className:cls,textContent:label,ariaLabel:aria,onclick:async()=>{
+      tell('listMsg','');const d=await act({action,snack:x.snack,cook:me});
+      if(d)d.ok?tell('listMsg',action==='claim'?`You're making ${x.snack}. Thank you!`:`You're no longer making ${x.snack}.`):tell('listMsg',d.error,true)}});
+    if(cook)li.append(el('span',{className:'made',textContent:(mine?"You're":cook+' is')+' making this'}));
+    if(mine)li.append(go('Undo','text','Undo making '+x.snack,'unclaim'));
+    if(!cook)li.append(go("I'll make this",'go',"I'll make "+x.snack,'claim'));
+    return li;
+  };
+  $('count').textContent=!others.length?"Nobody else has added favorites yet. Check back soon.":left?`${left} of ${others.length} family favorites still need${left===1?'s':''} a cook.`:'Every family favorite has a cook!';
+  $('filter').hidden=!others.length;
+  $('snacks').replaceChildren(...others.filter(x=>!openOnly||!cooks.has(x.k)).map(row));
+  $('own').replaceChildren(...own.map(row));
+  // Leaderboard: people with the fewest favorites covered come first.
+  const board=data.people.map(p=>({name:p.name,of:p.snacks.length,got:p.snacks.filter(s=>cooks.has(key(s))).length}))
+    .sort((a,b)=>a.got/a.of-b.got/b.of||a.name.localeCompare(b.name));
+  $('board').replaceChildren(...board.map(p=>{
+    const pips=el('span',{className:'pips',ariaHidden:'true'},...Array.from({length:p.of},(_,i)=>el('i',{className:i<p.got?'on':''})));
+    return el('li',{},el('div',{},el('strong',{textContent:p.name+(p.name===me?' (you)':'')})),pips,el('b',{textContent:`${p.got}/${p.of}`}));
+  }));
+  tree(all.length,all.filter(x=>cooks.has(x.k)).length);
+  lock();
+}
+// One ornament per snack (up to 12). They light up as snacks are claimed.
+const SPOTS=[[60,36],[50,56],[70,60],[60,76],[42,82],[80,86],[54,98],[70,106],[36,110],[88,114],[52,116],[74,90]];
+function tree(n,lit){
+  const shown=Math.min(n,12), on=n?Math.round(lit/n*shown):0;
+  $('tree').setAttribute('aria-label',`Christmas tree with ${lit} of ${n} snacks lit up`);
+  $('tree').innerHTML='<path d="M52 118h16v20H52z" fill="#8a5528"/><path d="M60 12l26 40H76l22 32H86l22 38H12l22-38H22l22-32H34z" fill="#1c7a56"/><path d="M60 2l4 9 10 1-7 7 2 10-9-5-9 5 2-10-7-7 10-1z" fill="#ffc83d"/>'
+    +SPOTS.slice(0,shown).map(([x,y],i)=>`<circle cx="${x}" cy="${y}" r="5" ${i<on?`fill="${BULBS[i%5]}"`:'class="off"'}/>`).join('');
+}
+
+// ---- Lights and snow
+function string(){
+  const w=$('lights').clientWidth, n=Math.max(3,Math.round(w/180)), s=w/n;let d='M0 4', c='';
+  for(let i=0;i<n;i++){d+=`Q${(i+.5)*s} 44 ${(i+1)*s} 4`;[.15,.38,.62,.85].forEach((t,j)=>{c+=`<circle cx="${(i+t)*s}" cy="${4+80*t*(1-t)+7}" r="6" fill="${BULBS[(i*4+j)%5]}"/>`})}
+  $('lights').innerHTML=`<path d="${d}" fill="none" stroke="#4a0813" stroke-width="3"/>`+c;
+}
+const ro=new ResizeObserver(string);ro.observe($('lights'));
+$('snow').innerHTML=Array.from({length:26},(_,i)=>{const z=3+i%4*2;return `<i style="left:${(i*37)%100}%;width:${z}px;height:${z}px;animation-duration:${9+i%5*3}s;animation-delay:-${(i*7)%20}s"></i>`}).join('');
+
+$('who').value=mem.get();
+if(API){refresh();setInterval(refresh,15000);document.addEventListener('visibilitychange',refresh)}
+else{note("This site isn't connected to its list yet, so it can't save snacks. Check back soon.");lock()}
+}
+</script>
+</body>
+</html>
