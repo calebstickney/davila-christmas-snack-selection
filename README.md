@@ -1,6 +1,6 @@
 # Davila Christmas Snack Selection
 
-A family page for Christmas snacks. It opens by asking your name. New people choose at least 3 favorite snacks (up to 8), by picking ones already on the list from a drop-down or typing their own; people already on the list go straight to everyone's favorites and sign up to make one. If a name is close to one already there (John and John Smith), the page offers the existing names to choose from.
+A family page for Christmas snacks. It opens by asking your name. New people choose at least 3 favorite snacks (up to 8), by picking ones already on the list from a drop-down or typing their own; people already on the list go straight to everyone's favorites and sign up to buy one. If a name is close to one already there (John and John Smith), the page offers the existing names to choose from.
 
 The page is hosted on GitHub Pages. The list is kept in a Google Sheet, through a small Google Apps Script (`Code.gs`).
 
@@ -19,5 +19,5 @@ If you change `Code.gs` later, use **Deploy > Manage deployments > Edit > New ve
 
 - There is no sign-in. Anyone with the link can add, change or remove entries, so stick to first names.
 - You can fix entries directly in the sheet's `People` and `Cooks` tabs.
-- The leaderboard shows how many of each person's favorites have a cook, fewest first.
+- The leaderboard shows how many of each person's favorites someone is buying, fewest first.
 - The page checks for changes every 15 seconds.

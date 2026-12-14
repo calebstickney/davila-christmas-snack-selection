@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Davila Christmas Snack Selection</title>
-<meta name="description" content="Share your favorite snacks and sign up to make some for Christmas.">
+<meta name="description" content="Share your favorite snacks and sign up to buy some for Christmas.">
 <meta name="robots" content="noindex">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Ccircle cx='16' cy='16' r='15' fill='%23c98545'/%3E%3Cg fill='%234a2412'%3E%3Crect x='7' y='8' width='5' height='5' rx='1'/%3E%3Crect x='15' y='4' width='4' height='4' rx='1'/%3E%3Crect x='21' y='9' width='5' height='5' rx='1'/%3E%3Crect x='14' y='13' width='6' height='6' rx='1'/%3E%3Crect x='5' y='17' width='4' height='4' rx='1'/%3E%3Crect x='23' y='18' width='4' height='4' rx='1'/%3E%3Crect x='10' y='22' width='5' height='5' rx='1'/%3E%3Crect x='18' y='22' width='4' height='4' rx='1'/%3E%3C/g%3E%3C/svg%3E">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -79,7 +79,7 @@ li strong{font-size:19px;line-height:1.25}
   <div class="wrap">
     <div class="hi">
       <h1>Davila Christmas Snack Selection</h1>
-      <p id="intro">Share your favorite snacks, then pick one or more to make for the family.</p>
+      <p id="intro">Share your favorite snacks, then pick one or more to buy for the family. (Snacks should be available from the grocery store)</p>
       <button type="button" class="text sw" id="switch" hidden>Not you? Switch person</button>
       <form id="ask"><label for="who">What's your name?</label><input id="who" maxlength="40" autocomplete="name" required>
         <div class="acts"><button class="go" id="enter">Enter</button></div><p class="msg bad" id="askMsg" role="alert"></p></form>
@@ -118,12 +118,12 @@ li strong{font-size:19px;line-height:1.25}
     </form>
   </section>
   <section id="list" hidden>
-    <div class="top"><div><h2 id="listTitle" tabindex="-1">Pick snacks to make</h2><p class="soft" id="count" style="margin:8px 0 14px"></p><button type="button" id="filter" aria-pressed="false">Show unclaimed only</button></div>
+    <div class="top"><div><h2 id="listTitle" tabindex="-1">Pick snacks to buy</h2><p class="soft" id="count" style="margin:8px 0 14px"></p><button type="button" id="filter" aria-pressed="false">Show unclaimed only</button></div>
       <svg viewBox="0 0 120 140" id="tree" role="img"></svg></div>
     <p class="msg" id="listMsg" role="status"></p>
     <div class="cols"><div><ul id="snacks"></ul>
     <div id="mine"><h2>Your favorites</h2><ul id="own"></ul><div class="acts"><button type="button" id="edit">Edit my favorites</button><button type="button" class="text" id="leave">Remove me</button></div></div></div>
-    <aside><h2>Leaderboard</h2><p class="soft" style="margin-top:8px">How many of each person's favorites have a cook. Fewest first, so start at the top!</p><ol id="board"></ol></aside></div>
+    <aside><h2>Leaderboard</h2><p class="soft" style="margin-top:8px">How many of each person's favorites someone is buying. Fewest first, so start at the top!</p><ol id="board"></ol></aside></div>
   </section>
 </main>
 <script src="config.js?v=3"></script>
@@ -203,7 +203,7 @@ function show(v){
   $('ask').hidden=v!=='gate';$('pick').hidden=v!=='pick';
   document.querySelector('main').hidden=v==='gate'||v==='pick';
   $('favs').hidden=v!=='favs';$('list').hidden=v!=='list';$('switch').hidden=v==='gate'||v==='pick';
-  $('intro').textContent=v==='list'?`Merry Christmas, ${me}!`:'Share your favorite snacks, then pick one or more to make for the family.';
+  $('intro').textContent=v==='list'?`Merry Christmas, ${me}!`:'Share your favorite snacks, then pick one or more to buy for the family. (Snacks should be available from the grocery store)';
   if(v==='list')draw();
   scrollTo(0,0);
   (v==='gate'?$('who'):v==='pick'?$('pick').querySelector('h2'):v==='favs'?$('favTitle'):$('listTitle')).focus({preventScroll:true});
@@ -275,10 +275,10 @@ $('add').onsubmit=async e=>{
   const name=$('name').value.replace(/\s+/g,' ').trim(), snacks=vals().filter(Boolean), was=me;
   if(!name||snacks.length<3)return tell('msg','Please fill in your name and at least 3 snacks.',true);
   if(new Set(snacks.map(key)).size<snacks.length)return tell('msg','You have the same snack twice. Please make each one different.',true);
-  // Changing a snack that already has a cook cancels that sign-up, so ask first.
+  // Changing a snack that already has a buyer cancels that sign-up, so ask first.
   const mine=was&&data.people.find(p=>p.name===was), sig=snacks.map(key).join('|');
   const lost=mine?data.cooks.filter(c=>mine.snacks.some(s=>key(s)===key(c.snack))&&!snacks.some(s=>key(s)===key(c.snack))&&!data.people.some(p=>p!==mine&&p.snacks.some(s=>key(s)===key(c.snack)))):[];
-  if(lost.length&&warned!==sig){warned=sig;return tell('msg',lost.map(c=>`${key(c.cook)===key(was)?'You':c.cook} already signed up to make ${c.snack}.`).join(' ')+' Saving this change cancels that. Press Save changes again to go ahead.',true)}
+  if(lost.length&&warned!==sig){warned=sig;return tell('msg',lost.map(c=>`${key(c.cook)===key(was)?'You':c.cook} already signed up to buy ${c.snack}.`).join(' ')+' Saving this change cancels that. Press Save changes again to go ahead.',true)}
   tell('msg','Saving…');
   const d=await act({action:'save',name,snacks,editing:was});
   if(!d)return;
@@ -288,7 +288,7 @@ $('add').onsubmit=async e=>{
     return tell('msg',d.error,true);
   }
   enter(name);
-  tell('listMsg',(was?'Your changes are saved.':'Your favorites are on the list. Now pick one or more to make!')+gone(d));
+  tell('listMsg',(was?'Your changes are saved.':'Your favorites are on the list. Now pick one or more to buy!')+gone(d));
 };
 const gone=d=>(d.dropped||[]).map(x=>` ${x.cook} is no longer down for ${x.snack}, since nobody has it on their list.`).join('');
 let sure=0;
@@ -317,13 +317,13 @@ function draw(){
     const li=el('li',{className:cook?'done':''},el('div',{},el('strong',{textContent:x.snack}),el('div',{className:'soft',textContent:'A favorite of '+by.join(', ')})));
     const go=(label,cls,aria,action)=>el('button',{type:'button',className:cls,textContent:label,ariaLabel:aria,onclick:async()=>{
       tell('listMsg','');const d=await act({action,snack:x.snack,cook:me});
-      if(d)d.ok?tell('listMsg',action==='claim'?`You're making ${x.snack}. Thank you! You can pick more if you like.`:`You're no longer making ${x.snack}.`):tell('listMsg',d.error,true)}});
-    if(cook)li.append(el('span',{className:'made',textContent:(mine?"You're":cook+' is')+' making this'}));
-    if(mine)li.append(go('Undo','text','Undo making '+x.snack,'unclaim'));
-    if(!cook)li.append(go("I'll make this",'go',"I'll make "+x.snack,'claim'));
+      if(d)d.ok?tell('listMsg',action==='claim'?`You're buying ${x.snack}. Thank you! You can pick more if you like.`:`You're no longer buying ${x.snack}.`):tell('listMsg',d.error.replace('signed up to make','signed up to buy'),true)}});
+    if(cook)li.append(el('span',{className:'made',textContent:(mine?"You're":cook+' is')+' buying this'}));
+    if(mine)li.append(go('Undo','text','Undo buying '+x.snack,'unclaim'));
+    if(!cook)li.append(go("I'll buy this",'go',"I'll buy "+x.snack,'claim'));
     return li;
   };
-  $('count').textContent=!others.length?"Nobody else has added favorites yet. Check back soon.":left?`${left} of ${others.length} family favorites still need${left===1?'s':''} a cook.`:'Every family favorite has a cook!';
+  $('count').textContent=!others.length?"Nobody else has added favorites yet. Check back soon.":left?`${left} of ${others.length} family favorites still need${left===1?'s':''} a buyer.`:'Every family favorite has a buyer!';
   $('filter').hidden=!others.length;
   $('snacks').replaceChildren(...others.filter(x=>!openOnly||!cooks.has(x.k)).map(row));
   $('own').replaceChildren(...own.map(row));
@@ -343,7 +343,7 @@ function draw(){
 const SPOTS=[[60,30],[49,45],[62,47],[74,44],[55,63],[70,62],[38,76],[52,78],[67,77],[82,76],[46,94],[61,93],[76,94],[26,113],[41,111],[56,112],[71,111],[86,112],[97,115]];
 function tree(n,lit){
   const on=lit?Math.max(1,Math.floor(lit/n*SPOTS.length)):0;
-  $('tree').setAttribute('aria-label',`Christmas tree: ${lit} of ${n} snacks have a cook`);
+  $('tree').setAttribute('aria-label',`Christmas tree: ${lit} of ${n} snacks have a buyer`);
   $('tree').innerHTML='<path d="M52 118h16v20H52z" fill="#8a5528"/><path d="M60 12l26 40H76l22 32H86l22 38H12l22-38H22l22-32H34z" fill="#1c7a56"/>'
     +'<path d="M46 34Q62 44 78 40M34 67Q62 78 88 69M27 96Q60 110 94 98" fill="none" stroke="#ffe9b8" stroke-width="2" stroke-linecap="round"/>'
     +SPOTS.map(([x,y],i)=>{const lit=i*7%SPOTS.length<on, c=BULBS[i%5];return (lit?`<circle cx="${x}" cy="${y}" r="7" fill="${c}" opacity=".35"/>`:'')+`<circle cx="${x}" cy="${y}" r="4.2" fill="${c}" opacity="${lit?1:.5}"/>`}).join('')
