@@ -20,4 +20,4 @@ If you change `Code.gs` later, use **Deploy > Manage deployments > Edit > New ve
 - There is no sign-in. Anyone with the link can add, change or remove entries, so stick to first names.
 - You can fix entries directly in the sheet's `People` and `Cooks` tabs.
 - The leaderboard shows how many of each person's favorites someone is buying, fewest first.
-- The page checks for changes every 15 seconds.
+- The page checks for changes every 15 seconds, or once a minute when nobody has touched it for 5 minutes.

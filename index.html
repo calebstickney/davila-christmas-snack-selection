@@ -135,7 +135,7 @@ const key=s=>s.toLowerCase().replace(/\s+/g,' ').trim();
 const mem={get(){try{return localStorage.getItem('snackName')||''}catch{return''}},set(v){try{localStorage.setItem('snackName',v)}catch{}}};
 const el=(tag,props={},...kids)=>{const e=Object.assign(document.createElement(tag),props);e.append(...kids);return e};
 const BULBS=['#ffd35c','#5fd39b','#7cc7ff','#ff8fa0','#fff'];
-let data=null, last='', me='', view='gate', openOnly=false, busy=false, polling=false, changes=0, warned='';
+let lastPoll=0, lastUse=Date.now(), data=null, last='', me='', view='gate', openOnly=false, busy=false, polling=false, changes=0, warned='';
 
 const note=t=>{$('note').hidden=!t;$('note').firstElementChild.textContent=t};
 const tell=(id,t,bad)=>{$(id).textContent=t;$(id).className='msg'+(bad?' bad':'');if(t&&bad&&id==='listMsg')$(id).scrollIntoView({block:'center'})};
@@ -182,7 +182,7 @@ function take(d){
 }
 async function refresh(){
   if(busy||polling||document.hidden)return;
-  const at=changes;polling=true;
+  const at=changes;polling=true;lastPoll=Date.now();
   const d=await call();
   polling=false;
   if(at!==changes)return; // Something was saved meanwhile, so this copy is already old.
@@ -243,7 +243,7 @@ function pick(s){
 }
 $('listed').onchange=e=>{if(e.target.value)pick(e.target.value)};
 $('listed').onblur=()=>{if(view==='favs')ideas()};
-$('more').onclick=()=>{setVals([...vals(),'']);inputs().at(-1).focus()};
+$('more').onclick=()=>{setVals([...vals(),'']);const all=inputs();all[all.length-1].focus()};
 function favs(name){
   const p=me&&data.people.find(p=>p.name===me);warned='';
   $('name').value=name;setVals(p?p.snacks:[]);
@@ -362,7 +362,13 @@ const ro=new ResizeObserver(string);ro.observe($('lights'));
 $('snow').innerHTML=Array.from({length:26},(_,i)=>{const z=3+i%4*2;return `<i style="left:${(i*37)%100}%;width:${z}px;height:${z}px;animation-duration:${9+i%5*3}s;animation-delay:-${(i*7)%20}s"></i>`}).join('');
 
 $('who').value=mem.get();
-if(API){refresh();setInterval(refresh,15000);document.addEventListener('visibilitychange',refresh)}
+if(API){
+  // Check every 15 seconds while someone is using the page, and once a minute when it sits untouched.
+  const idle=()=>Date.now()-lastUse>300000;
+  for(const ev of ['pointerdown','keydown','touchstart'])addEventListener(ev,()=>{const was=idle();lastUse=Date.now();if(was&&Date.now()-lastPoll>15000)refresh()},{passive:true});
+  refresh();setInterval(()=>{if(!idle()||Date.now()-lastPoll>=60000)refresh()},15000);
+  document.addEventListener('visibilitychange',refresh);
+}
 else{note("This site isn't connected to its list yet, so it can't save snacks. Check back soon.");lock()}
 }
 </script>
