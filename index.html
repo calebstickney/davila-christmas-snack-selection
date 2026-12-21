@@ -55,7 +55,10 @@ select{width:100%;min-height:46px;margin-top:4px;padding:8px 40px 8px 12px;font:
 .top{display:grid;grid-template-columns:1fr auto;gap:24px;align-items:end}
 .top svg{width:120px;height:140px}
 .cols{display:grid;grid-template-columns:minmax(0,7fr) minmax(0,4fr);gap:48px;align-items:start}
-aside{margin-top:16px;background:var(--red);color:#fff;border-radius:14px;padding:22px}aside .soft{color:#fbdfe2}
+.side{display:grid;gap:16px;margin-top:16px}
+#cart{border:2px solid var(--pine);border-radius:14px;padding:16px 22px}#cart h2{font-size:24px}#cart p{margin-top:6px}
+#cart ul{margin-top:8px}#cart li{padding:7px 0;font-weight:700;overflow-wrap:anywhere}#cart li:first-child{border-top:0}
+aside{background:var(--red);color:#fff;border-radius:14px;padding:22px}aside .soft{color:#fbdfe2}
 #board li{flex-wrap:nowrap;padding:12px 0;border-color:#ffffff40}#board li>div{flex:1}
 #board .pips{flex:none;display:flex;flex-wrap:wrap;max-width:104px;gap:6px}#board i{width:16px;height:16px;border-radius:50%;border:2px solid #ffd35c}#board i.on{background:#ffd35c}
 #board b{font-size:20px;font-variant-numeric:tabular-nums}
@@ -67,7 +70,7 @@ li strong{font-size:19px;line-height:1.25}
 .made{font-weight:800;color:var(--pine)}
 #mine{margin-top:48px}
 [hidden]{display:none!important}
-@media(max-width:860px){.cols{grid-template-columns:minmax(0,1fr);gap:32px}aside{order:-1}}
+@media(max-width:860px){.cols{grid-template-columns:minmax(0,1fr);gap:32px}.side{order:-1}}
 @media(max-width:760px){header>.wrap{grid-template-columns:minmax(0,1fr);gap:0}.hi{padding-block:64px 20px}.gate .hi{padding-block:64px 40px}main{padding-block:32px 48px}}
 @media(prefers-reduced-motion:reduce){#snow{display:none}.lights circle{animation:none}}
 </style>
@@ -124,7 +127,8 @@ li strong{font-size:19px;line-height:1.25}
     <p class="msg" id="listMsg" role="status"></p>
     <div class="cols"><div><ul id="snacks"></ul>
     <div id="mine"><h2>Your favorites</h2><ul id="own"></ul><div class="acts"><button type="button" id="edit">Edit my favorites</button><button type="button" class="text" id="leave">Remove me</button></div></div></div>
-    <aside><h2>Leaderboard</h2><p class="soft" style="margin-top:8px">How many of each person's favorites someone is buying. Fewest first, so start at the top!</p><ol id="board"></ol></aside></div>
+    <div class="side"><section id="cart"><h2>You're buying</h2><p class="soft" id="cartNone">Nothing yet. Pick a snack from the list!</p><ul id="buying"></ul></section>
+    <aside><h2>Leaderboard</h2><p class="soft" style="margin-top:8px">How many of each person's favorites someone is buying. Fewest first, so start at the top!</p><ol id="board"></ol></aside></div></div>
   </section>
 </main>
 <script src="config.js?v=3"></script>
@@ -329,6 +333,9 @@ function draw(){
   $('filter').hidden=!others.length;
   $('snacks').replaceChildren(...others.filter(x=>!openOnly||!cooks.has(x.k)).map(row));
   $('own').replaceChildren(...own.map(row));
+  const buying=all.filter(x=>cooks.has(x.k)&&key(cooks.get(x.k))===key(me)).sort((a,b)=>a.snack.localeCompare(b.snack));
+  $('cartNone').hidden=!!buying.length;$('buying').hidden=!buying.length;
+  $('buying').replaceChildren(...buying.map(x=>el('li',{textContent:x.snack})));
   // Leaderboard: people with the fewest favorites covered come first.
   const board=data.people.map(p=>({name:p.name,of:p.snacks.length||1,got:p.snacks.filter(s=>cooks.has(key(s))).length}))
     .sort((a,b)=>a.got/a.of-b.got/b.of||a.name.localeCompare(b.name));
