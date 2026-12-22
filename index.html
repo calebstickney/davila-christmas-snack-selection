@@ -179,7 +179,7 @@ async function call(body){
 }
 function take(d){
   if(!d.people)return;
-  const s=JSON.stringify([d.people,d.cooks]);
+  const s=JSON.stringify([d.people,d.cooks,d.max,!!d.copies]);
   data={people:d.people,cooks:d.cooks,max:d.max||3,copies:!!d.copies};note('');
   if(s!==last){last=s;if(view==='list')draw()}
   if(view==='favs'&&document.activeElement!==$('listed'))ideas(); // never redraw an open drop-down

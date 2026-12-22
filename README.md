@@ -1,6 +1,6 @@
 # Davila Christmas Snack Selection
 
-A family page for Christmas snacks. It opens by asking your name. New people choose at least 3 favorite snacks (up to 8), by picking ones already on the list from a drop-down or typing their own; people already on the list go straight to everyone's favorites and sign up to buy one. If a name is close to one already there (John and John Smith), the page offers the existing names to choose from.
+A family page for Christmas snacks. It opens by asking your name. New people choose at least 3 favorite snacks (up to 8), by picking ones already on the list from a drop-down or typing their own; people already on the list go straight to everyone's favorites and sign up to buy one or more. A snack more than one person asked for can have one buyer for each of them. If a name is close to one already there (John and John Smith), the page offers the existing names to choose from.
 
 The page is hosted on GitHub Pages. The list is kept in a Google Sheet, through a small Google Apps Script (`Code.gs`).
 
