@@ -50,6 +50,7 @@ function reply_(work) {
 
 function list_(out) {
   out.max = MAX_SNACKS; // Tells the page that extra favorites can be saved.
+  out.copies = true; // Tells the page a snack can have one buyer for each person who asked for it.
   out.people = read_('People', PEOPLE).map(function (r) {
     return { name: r[0], snacks: r.slice(1).filter(String) };
   });
@@ -99,16 +100,22 @@ function remove_(b) {
   return { dropped: tidy_(rows) };
 }
 
+// A snack can have one buyer for each person who has it as a favorite, so a snack two people
+// asked for can be bought twice. "copy" is which one the page offered: 1 for the first buyer,
+// 2 for a second, and so on. Pages from before this change send none, which means 1.
 function claim_(b) {
-  var cook = clean_(b.cook, 40), k = key_(clean_(b.snack, 60)), label = '';
+  var cook = clean_(b.cook, 40), k = key_(clean_(b.snack, 60)), label = '', wanted = 0;
+  var copy = Math.max(1, Math.floor(Number(b.copy)) || 1);
   if (!cook) throw new Error('Please enter your name.');
   read_('People', PEOPLE).forEach(function (r) {
-    r.slice(1).forEach(function (s) { if (!label && key_(s) === k) label = s; });
+    r.slice(1).forEach(function (s) { if (key_(s) === k) { wanted++; if (!label) label = s; } });
   });
   if (!label) throw new Error('That snack is no longer on the list.');
-  var rows = read_('Cooks', COOKS), at = find_(rows, k);
-  if (at >= 0 && key_(rows[at][1]) === key_(cook)) return {};
-  if (at >= 0) throw new Error(rows[at][1] + ' already signed up to make that.');
+  var rows = read_('Cooks', COOKS), buyers = rows.filter(function (r) { return key_(r[0]) === k; });
+  // Already theirs, such as a repeat after a dropped connection.
+  if (buyers.some(function (r) { return key_(r[1]) === key_(cook); })) return {};
+  if (buyers.length >= copy) throw new Error(buyers.map(function (r) { return r[1]; }).join(' and ') + ' already signed up to buy that.');
+  if (buyers.length >= wanted) throw new Error('That snack already has a buyer for everyone who asked for it.');
   rows.push([label, cook]);
   write_('Cooks', COOKS, rows);
   return {};

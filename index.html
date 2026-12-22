@@ -180,7 +180,7 @@ async function call(body){
 function take(d){
   if(!d.people)return;
   const s=JSON.stringify([d.people,d.cooks]);
-  data={people:d.people,cooks:d.cooks,max:d.max||3};note('');
+  data={people:d.people,cooks:d.cooks,max:d.max||3,copies:!!d.copies};note('');
   if(s!==last){last=s;if(view==='list')draw()}
   if(view==='favs'&&document.activeElement!==$('listed'))ideas(); // never redraw an open drop-down
 }
@@ -313,27 +313,33 @@ function draw(){
   if(!data.people.some(p=>p.name===me)){const n=me;gate();return tell('askMsg',`${n} is no longer on the list. Enter your name to add yourself again.`,true)}
   const map=new Map();
   for(const p of data.people)for(const s of p.snacks){const k=key(s);if(!map.has(k))map.set(k,{k,snack:s,by:[]});map.get(k).by.push(p.name)}
-  const cooks=new Map(data.cooks.map(c=>[key(c.snack),c.cook]));
+  // Each snack's buyers. A snack several people asked for can have one buyer per person.
+  const cooks=new Map();
+  for(const c of data.cooks){const k=key(c.snack);if(!cooks.has(k))cooks.set(k,[]);cooks.get(k).push(c.cook)}
+  const isMe=n=>key(n)===key(me), nth=n=>n+(n%10===1&&n%100!==11?'st':n%10===2&&n%100!==12?'nd':n%10===3&&n%100!==13?'rd':'th');
   const all=[...map.values()].sort((a,b)=>b.by.length-a.by.length||a.snack.localeCompare(b.snack));
   const others=all.filter(x=>x.by.some(n=>n!==me)), own=all.filter(x=>x.by.includes(me));
   const left=others.filter(x=>!cooks.has(x.k)).length;
   const row=x=>{
-    const cook=cooks.get(x.k), mine=cook&&key(cook)===key(me);
+    const buyers=cooks.get(x.k)||[], cook=buyers.length>0, mine=buyers.some(isMe);
+    const names=buyers.map(n=>isMe(n)?'You':n).sort((a,b)=>(b==='You')-(a==='You'));
     const by=x.by.map(n=>n===me?'you':n).sort((a,b)=>(b==='you')-(a==='you'));
     const li=el('li',{className:cook?'done':''},el('div',{},el('strong',{textContent:x.snack}),el('div',{className:'soft',textContent:'A favorite of '+by.join(', ')})));
     const go=(label,cls,aria,action)=>el('button',{type:'button',className:cls,textContent:label,ariaLabel:aria,onclick:async()=>{
-      tell('listMsg','');const d=await act({action,snack:x.snack,cook:me});
-      if(d)d.ok?tell('listMsg',action==='claim'?`You're buying ${x.snack}. Thank you! You can pick more if you like.`:`You're no longer buying ${x.snack}.`):tell('listMsg',d.error.replace('signed up to make','signed up to buy'),true)}});
-    if(cook)li.append(el('span',{className:'made',textContent:(mine?"You're":cook+' is')+' buying this'}));
+      tell('listMsg','');const d=await act({action,snack:x.snack,cook:me,copy:buyers.length+1});
+      if(d)d.ok?tell('listMsg',action==='claim'?`You're buying ${buyers.length?'another '+x.snack:x.snack}. Thank you! You can pick more if you like.`:`You're no longer buying ${x.snack}.`):tell('listMsg',d.error.replace('signed up to make','signed up to buy'),true)}});
+    if(cook)li.append(el('span',{className:'made',textContent:names.length>1?`${names.slice(0,-1).join(', ')} and ${names[names.length-1]} are buying one each`:(mine?"You're":names[0]+' is')+' buying this'}));
     if(mine)li.append(go('Undo','text','Undo buying '+x.snack,'unclaim'));
     if(!cook)li.append(go("I'll buy this",'go',"I'll buy "+x.snack,'claim'));
+    // More than one person asked for it, so offer another one.
+    else if(data.copies&&!mine&&buyers.length<x.by.length)li.append(go(`Buy a ${nth(buyers.length+1)} one`,'',`Buy a ${nth(buyers.length+1)} ${x.snack}`,'claim'));
     return li;
   };
   $('count').textContent=!others.length?"Nobody else has added favorites yet. Check back soon.":left?`${left} of ${others.length} family favorites still need${left===1?'s':''} a buyer.`:'Every family favorite has a buyer!';
   $('filter').hidden=!others.length;
   $('snacks').replaceChildren(...others.filter(x=>!openOnly||!cooks.has(x.k)).map(row));
   $('own').replaceChildren(...own.map(row));
-  const buying=all.filter(x=>cooks.has(x.k)&&key(cooks.get(x.k))===key(me)).sort((a,b)=>a.snack.localeCompare(b.snack));
+  const buying=all.filter(x=>(cooks.get(x.k)||[]).some(isMe)).sort((a,b)=>a.snack.localeCompare(b.snack));
   $('cartNone').hidden=!!buying.length;$('buying').hidden=!buying.length;
   $('buying').replaceChildren(...buying.map(x=>el('li',{textContent:x.snack})));
   // Leaderboard: people with the fewest favorites covered come first.
